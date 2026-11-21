@@ -233,6 +233,9 @@ function M.setup(windows)
   end
   window_options.set_window_option('winfixwidth', true, windows.input_win)
 
+  -- Lets other components recognise panel windows even if state is stale.
+  vim.w[windows.input_win].opencode_panel_buf = windows.input_buf
+
   M.update_dimensions(windows)
   M.refresh_placeholder(windows)
   M.recover_input(windows)

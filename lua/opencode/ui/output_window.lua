@@ -431,6 +431,9 @@ function M.setup(windows)
   window_options.set_window_option('statuscolumn', '', output_win, { save_original = true })
   window_options.set_window_option('colorcolumn', '', output_win, { save_original = true })
 
+  -- Lets other components recognise panel windows even if state is stale.
+  vim.w[output_win].opencode_panel_buf = output_buf
+
   M.update_dimensions(windows)
   M.reset_scroll_tracking(output_win)
   M._last_visible_bottom_by_win[output_win] = M.get_visible_bottom_line(output_win)
@@ -891,6 +894,7 @@ function M.restore_winfix_options(win)
   pcall(vim.api.nvim_set_option_value, 'winfixbuf', false, { win = win })
   pcall(vim.api.nvim_set_option_value, 'winfixheight', false, { win = win })
   pcall(vim.api.nvim_set_option_value, 'winfixwidth', false, { win = win })
+  vim.w[win].opencode_panel_buf = nil
 end
 
 ---Close and delete the output window and buffer.
