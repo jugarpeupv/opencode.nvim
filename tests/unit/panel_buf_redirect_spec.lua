@@ -6,7 +6,11 @@ describe('panel buffer redirect', function()
   local original_tab, original_windows, original_last_win, created, test_tab
 
   local function scratch()
-    local buf = vim.api.nvim_create_buf(false, true)
+    -- Real file buffers have 'buftype' empty, like the files a picker opens.
+    local path = vim.fn.tempname() .. '.lua'
+    vim.fn.writefile({ 'line 1', 'line 2' }, path)
+    local buf = vim.fn.bufadd(path)
+    vim.fn.bufload(buf)
     created[#created + 1] = buf
     return buf
   end
@@ -293,6 +297,47 @@ describe('panel buffer redirect', function()
     local panel_height = vim.api.nvim_win_get_height(output_win) + vim.api.nvim_win_get_height(input_win)
     assert.is_true(vim.api.nvim_win_get_height(target) >= panel_height)
     assert.is_true(target_pos[2] < vim.api.nvim_win_get_position(output_win)[2])
+  end)
+
+  it('leaves a quickfix-style window split off the panel where it is', function()
+    local output_buf = scratch()
+    local output_win = panel_window(output_buf)
+
+    state.ui.set_windows({ output_win = output_win, output_buf = output_buf })
+    state.ui.set_last_code_window(nil)
+
+    vim.api.nvim_set_current_win(output_win)
+    vim.cmd('vsplit')
+    local qf_win = vim.api.nvim_get_current_win()
+    local before = vim.api.nvim_win_get_position(qf_win)
+
+    local qf_buf = scratch()
+    vim.bo[qf_buf].buftype = 'quickfix'
+    vim.cmd('buffer ' .. qf_buf)
+
+    assert.equals(qf_buf, vim.api.nvim_win_get_buf(qf_win))
+    assert.same(before, vim.api.nvim_win_get_position(qf_win))
+    assert.is_true(vim.api.nvim_win_get_width(qf_win) < vim.o.columns)
+  end)
+
+  it('does not use a quickfix window as the redirect target', function()
+    local output_buf = scratch()
+    local output_win = panel_window(output_buf)
+
+    state.ui.set_windows({ output_win = output_win, output_buf = output_buf })
+    state.ui.set_last_code_window(nil)
+
+    vim.fn.setqflist({ { filename = '/tmp/panel_redirect_target.lua', lnum = 1, text = 'hit' } })
+    vim.cmd('botright copen')
+    local qf_win = vim.api.nvim_get_current_win()
+    local qf_buf = vim.api.nvim_win_get_buf(qf_win)
+
+    local file_buf = scratch()
+    vim.api.nvim_set_current_win(output_win)
+    picker_jump(file_buf)
+
+    assert.equals(qf_buf, vim.api.nvim_win_get_buf(qf_win))
+    assert.equals(file_buf, vim.api.nvim_win_get_buf(vim.api.nvim_get_current_win()))
   end)
 
   it('redirects a buffer opened with a command-line command', function()

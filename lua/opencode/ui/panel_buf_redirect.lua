@@ -177,6 +177,10 @@ local function find_target(panel, buf)
     if vim.api.nvim_win_get_tabpage(win) ~= vim.api.nvim_win_get_tabpage(panel.win) then
       return false
     end
+    -- Never take over quickfix/help/terminal windows.
+    if vim.bo[vim.api.nvim_win_get_buf(win)].buftype ~= '' then
+      return false
+    end
     return not vim.api.nvim_get_option_value('winfixbuf', { win = win })
   end
 
@@ -331,11 +335,16 @@ local function settle_pending_split(win, buf)
     return false
   end
 
-  if pending.win ~= win or is_panel_buffer(buf) then
+  if pending.win ~= win then
     return false
   end
 
-  pending_split = nil
+  -- Quickfix/help/terminal windows split off the panel are fine where they
+  -- are; only regular file buffers should be stretched.
+  if is_panel_buffer(buf) or vim.bo[buf].buftype ~= '' then
+    pending_split = nil
+    return false
+  end
   if not vim.api.nvim_win_is_valid(pending.panel) then
     return false
   end
