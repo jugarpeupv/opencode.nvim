@@ -164,7 +164,7 @@ local function submit_message(observation, prompt, tab_id, session_id, prepared,
     local prefix = admitted and 'Prompt result is unknown: ' or 'Error sending message to session: '
     log.notify(
       string.format('%s%s (session: %s)', prefix, tostring(result), session_id),
-      admitted and vim.log.levels.WARN or vim.log.levels.ERROR
+      admitted and vim.log.levels.INFO or vim.log.levels.ERROR
     )
     return
   end
